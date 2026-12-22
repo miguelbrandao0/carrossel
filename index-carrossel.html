@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gerador de Carrossel Instagram 4:5 (1080×1350)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans, Montserrat (Títulos) & Lora, Merriweather (Corpo) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Merriweather:wght@400;700&family=Montserrat:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* Configurações base e scrollbars discretas em tema escuro */
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background-color: #0b0d12;
+      color: #e5e7eb;
+    }
+
+    /* Mantém a proporção exata 4:5 do canvas na tela sem distorcer a resolução real de 1080x1350 */
+    #carouselCanvas {
+      width: 100%;
+      height: auto;
+      max-width: min(100%, 480px);
+      aspect-ratio: 4 / 5;
+      border-radius: 14px;
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      display: block;
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #11141c;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2b3140;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f475c;
+    }
+
+    /* Input range styling */
+    input[type="range"] {
+      accent-color: #e35336;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- Barra Superior -->
+  <header class="sticky top-0 z-30 bg-[#11141c]/95 backdrop-blur border-b border-white/10 px-4 py-3">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- Marca / Título -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#E35336] to-[#8A2B0E] flex items-center justify-center shadow-lg">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <rect x="3" y="3" width="18" height="18" rx="4" />
+            <path d="M9 3v18M15 3v18" stroke-opacity="0.4" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold text-white leading-tight">Carrossel Studio 4:5</h1>
+          <p class="text-[11px] text-gray-400">Canvas 2D nativo • 1080 × 1350 px</p>
+        </div>
+      </div>
+
+      <!-- Ações da Barra Superior -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- Toggle Guias de Margem -->
+        <button id="toggleGuidesBtn" type="button"
+          class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 hover:bg-white/10 text-gray-200 transition cursor-pointer">
+          <span id="guidesDot" class="w-2.5 h-2.5 rounded-full bg-gray-500 transition"></span>
+          <span>Mostrar Guias de Margem (100px)</span>
+        </button>
+
+        <!-- Baixar Slide Atual -->
+        <button id="downloadCurrentBtn" type="button"
+          class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 18h16" />
+          </svg>
+          <span>Baixar Slide Atual</span>
+        </button>
+
+        <!-- Baixar Todos os PNGs -->
+        <button id="downloadAllBtn" type="button"
+          class="flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#E35336] hover:bg-[#cc452a] text-white shadow-lg shadow-[#E35336]/25 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+          </svg>
+          <span>Baixar Todos os PNGs</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast de Notificação (substitui alert) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-[#1a1f2c] border border-white/15 text-sm text-white shadow-2xl">
+    <span id="toastDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+    <span id="toastMsg">Mensagem</span>
+  </div>
+
+  <!-- Layout Principal -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-0 lg:gap-6 p-4">
+
+    <!-- Painel Lateral Esquerdo (Controles e Edição) -->
+    <aside class="lg:col-span-5 xl:col-span-4 flex flex-col gap-4 order-2 lg:order-1">
+
+      <!-- Abas do Painel -->
+      <div class="bg-[#141821] border border-white/10 rounded-2xl p-1.5 flex gap-1.5">
+        <button id="tabSlideBtn" type="button"
+          class="flex-1 py-2 rounded-xl text-xs font-bold bg-white/10 text-white transition cursor-pointer">
+          Editar Slide
+        </button>
+        <button id="tabGlobalBtn" type="button"
+          class="flex-1 py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white transition cursor-pointer">
+          Configurações Gerais
+        </button>
+      </div>
+
+      <!-- Conteúdo Aba: Editar Slide -->
+      <div id="panelSlide" class="flex flex-col gap-4">
+
+        <!-- Navegador de Slides (1 a 7) -->
+        <section class="bg-[#141821] border border-white/10 rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-gray-400">Lâminas do Carrossel</h2>
+            <span id="slideBadgeCount" class="text-[11px] font-semibold text-gray-400">01 / 07</span>
+          </div>
+          <div id="slideSelector" class="grid grid-cols-7 gap-1.5"></div>
+        </section>
+
+        <!-- Editor do Slide Atual -->
+        <section class="bg-[#141821] border border-white/10 rounded-2xl p-4 flex flex-col gap-4">
+          <div class="flex items-center justify-between gap-3">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-gray-400">Conteúdo do Slide</h2>
+            <select id="slideTypeInput"
+              class="bg-[#0d1017] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-[#E35336]">
+              <option value="cover">Capa (H1)</option>
+              <option value="content">Conteúdo (H2)</option>
+              <option value="cta">CTA (H1)</option>
+            </select>
+          </div>
+
+          <!-- Título -->
+          <div class="flex flex-col gap-1.5">
+            <label for="slideTitleInput" class="text-xs font-semibold text-gray-300">Título (H1/H2)</label>
+            <textarea id="slideTitleInput" rows="2"
+              class="w-full bg-[#0d1017] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#E35336] resize-y"
+              placeholder="Digite o título do slide..."></textarea>
+          </div>
+
+          <!-- Corpo do Texto -->
+          <div class="flex flex-col gap-1.5">
+            <label for="slideBodyInput" class="text-xs font-semibold text-gray-300">Corpo do texto</label>
+            <textarea id="slideBodyInput" rows="4"
+              class="w-full bg-[#0d1017] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#E35336] resize-y"
+              placeholder="Digite o texto de apoio..."></textarea>
+            <p class="text-[11px] text-gray-500">Dica: Use Enter para quebras de linha manuais.</p>
+          </div>
+
+          <!-- Paleta de Cores do Slide -->
+          <div class="flex flex-col gap-2.5 pt-2 border-t border-white/10">
+            <span class="text-xs font-semibold text-gray-300">Paleta rápida (com contraste ideal)</span>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="paletteSwatches">
+              <!-- Preenchido via JS -->
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-1">
+              <label class="flex items-center justify-between gap-2 bg-[#0d1017] border border-white/10 rounded-xl px-3 py-2 cursor-pointer">
+                <span class="text-xs text-gray-300">Fundo</span>
+                <input id="bgColorPicker" type="color" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0" />
+              </label>
+              <label class="flex items-center justify-between gap-2 bg-[#0d1017] border border-white/10 rounded-xl px-3 py-2 cursor-pointer">
+                <span class="text-xs text-gray-300">Texto</span>
+                <input id="textColorPicker" type="color" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Upload Local de Imagem (apenas em memória) -->
+          <div class="flex flex-col gap-2.5 pt-3 border-t border-white/10">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-gray-300">Imagem do Slide (Opcional)</span>
+              <span id="imageNameBadge" class="hidden text-[10px] font-medium text-emerald-400 truncate max-w-[140px]"></span>
+            </div>
+
+            <input id="imageFileInput" type="file" accept="image/*" class="hidden" />
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="addImageBtn" type="button"
+                class="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-white border border-white/15 transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span>Adicionar Imagem (Local)</span>
+              </button>
+
+              <button id="removeImageBtn" type="button"
+                class="hidden items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30 transition cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+                <span>Remover</span>
+              </button>
+            </div>
+
+            <p class="text-[11px] text-gray-400 leading-snug">
+              A imagem é usada apenas localmente na memória e não é guardada em lado nenhum.
+            </p>
+
+            <!-- Controles exibidos quando há uma imagem carregada no slide -->
+            <div id="imageOptionsPanel" class="hidden flex-col gap-3 pt-1">
+              <div class="flex flex-col gap-1.5">
+                <label for="imageModeSelect" class="text-xs font-semibold text-gray-300">Modo de exibição</label>
+                <select id="imageModeSelect"
+                  class="w-full bg-[#0d1017] border border-white/10 rounded-xl px-3 py-2 text-xs font-semibold text-white focus:outline-none focus:border-[#E35336]">
+                  <option value="cover">Fundo Completo (Cover)</option>
+                  <option value="featured">Imagem em Destaque</option>
+                </select>
+              </div>
+
+              <div id="overlayOpacityControl" class="flex flex-col gap-1.5">
+                <div class="flex justify-between text-xs">
+                  <span class="font-semibold text-gray-300">Escurecimento / Overlay</span>
+                  <span id="overlayOpacityLabel" class="font-bold text-[#E35336]">50%</span>
+                </div>
+                <input id="overlayOpacityRange" type="range" min="0" max="90" step="5" value="50" class="w-full" />
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Conteúdo Aba: Configurações Gerais -->
+      <div id="panelGlobal" class="hidden flex-col gap-4">
+        <section class="bg-[#141821] border border-white/10 rounded-2xl p-4 flex flex-col gap-4">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-gray-400">Identidade Fixa</h2>
+
+          <!-- @seuarroba -->
+          <div class="flex flex-col gap-1.5">
+            <label for="handleInput" class="text-xs font-semibold text-gray-300">Assinatura do rodapé (@)</label>
+            <input id="handleInput" type="text"
+              class="w-full bg-[#0d1017] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#E35336]"
+              placeholder="@seuarroba" />
+          </div>
+
+          <!-- Badge Temático -->
+          <div class="flex flex-col gap-1.5">
+            <label for="badgeInput" class="text-xs font-semibold text-gray-300">Badge do topo</label>
+            <input id="badgeInput" type="text"
+              class="w-full bg-[#0d1017] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#E35336]"
+              placeholder="Ex: DICA RÁPIDA" />
+          </div>
+        </section>
+
+        <section class="bg-[#141821] border border-white/10 rounded-2xl p-4 flex flex-col gap-4">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-gray-400">Tipografia Global</h2>
+
+          <!-- Fonte dos Títulos -->
+          <div class="flex flex-col gap-1.5">
+            <label for="titleFontSelect" class="text-xs font-semibold text-gray-300">Fonte dos Títulos (H1/H2)</label>
+            <select id="titleFontSelect"
+              class="w-full bg-[#0d1017] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[#E35336]">
+              <option value="Plus Jakarta Sans">Plus Jakarta Sans (Não Serifada)</option>
+              <option value="Montserrat">Montserrat (Não Serifada Bold)</option>
+            </select>
+          </div>
+
+          <!-- Tamanho dos Títulos -->
+          <div class="flex flex-col gap-1.5">
+            <div class="flex justify-between text-xs">
+              <span class="font-semibold text-gray-300">Tamanho do Título</span>
+              <span id="titleSizeLabel" class="font-bold text-[#E35336]">96 px</span>
+            </div>
+            <input id="titleSizeRange" type="range" min="72" max="120" step="2" value="96" class="w-full" />
+          </div>
+
+          <!-- Fonte do Corpo -->
+          <div class="flex flex-col gap-1.5 pt-2 border-t border-white/10">
+            <label for="bodyFontSelect" class="text-xs font-semibold text-gray-300">Fonte do Corpo do Texto</label>
+            <select id="bodyFontSelect"
+              class="w-full bg-[#0d1017] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[#E35336]">
+              <option value="Lora">Lora (Serifada)</option>
+              <option value="Merriweather">Merriweather (Serifada)</option>
+              <option value="Plus Jakarta Sans">Plus Jakarta Sans (Não Serifada)</option>
+            </select>
+          </div>
+
+          <!-- Tamanho do Corpo -->
+          <div class="flex flex-col gap-1.5">
+            <div class="flex justify-between text-xs">
+              <span class="font-semibold text-gray-300">Tamanho do Corpo</span>
+              <span id="bodySizeLabel" class="font-bold text-[#E35336]">48 px</span>
+            </div>
+            <input id="bodySizeRange" type="range" min="36" max="64" step="1" value="48" class="w-full" />
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Área Principal: Preview do Canvas 1080×1350 -->
+    <section class="lg:col-span-7 xl:col-span-8 flex flex-col items-center justify-center gap-4 order-1 lg:order-2 py-2">
+      <div class="w-full flex flex-col items-center">
+        <!-- Canvas nativo 2D em resolução real 1080x1350 -->
+        <canvas id="carouselCanvas" width="1080" height="1350"></canvas>
+      </div>
+
+      <!-- Navegação Anterior / Próximo -->
+      <div class="flex items-center gap-3">
+        <button id="prevSlideBtn" type="button"
+          class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#141821] hover:bg-[#1e2433] border border-white/10 text-sm font-semibold text-white transition disabled:opacity-40 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          <span>Anterior</span>
+        </button>
+
+        <div id="previewIndicator" class="px-4 py-2 rounded-xl bg-[#141821] border border-white/10 text-xs font-bold tracking-wider text-gray-300">
+          SLIDE 01 / 07
+        </div>
+
+        <button id="nextSlideBtn" type="button"
+          class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#141821] hover:bg-[#1e2433] border border-white/10 text-sm font-semibold text-white transition disabled:opacity-40 cursor-pointer">
+          <span>Próximo</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // CONSTANTES E ESTADO DA APLICAÇÃO
+    // =========================================================================
+    const CANVAS_WIDTH = 1080;
+    const CANVAS_HEIGHT = 1350;
+    const MARGIN = 100; // Margem de segurança fixa em todas as bordas (100px)
+    const CONTENT_WIDTH = CANVAS_WIDTH - MARGIN * 2; // 880px
+
+    const PRESET_PALETTE = [
+      { bg: '#E35336', text: '#111111', name: 'Terracota' },
+      { bg: '#FFD3AC', text: '#111111', name: 'Pêssego' },
+      { bg: '#9988A1', text: '#FFFFFF', name: 'Lavanda' },
+      { bg: '#8A2B0E', text: '#FFFFFF', name: 'Ferrugem' },
+    ];
+
+    const state = {
+      currentIndex: 0,
+      showGuides: false,
+      handle: '@seuarroba',
+      badge: 'DICA RÁPIDA',
+      titleFont: 'Plus Jakarta Sans',
+      titleSize: 96,
+      bodyFont: 'Lora',
+      bodySize: 48,
+      slides: [
+        {
+          type: 'cover',
+          title: 'Como criar carrosséis que retêm até o fim',
+          body: 'Um guia prático de design, tipografia e ritmo visual em formato 4:5.',
+          bg: '#E35336',
+          text: '#111111',
+          image: null,
+          imageName: '',
+          imageMode: 'cover',
+          overlayOpacity: 50,
+        },
+        {
+          type: 'content',
+          title: '1. Comece com uma promessa clara',
+          body: 'O primeiro slide tem apenas um trabalho: fazer a pessoa deslizar para o próximo. Evite rodeios.',
+          bg: '#FFD3AC',
+          text: '#111111',
+          image: null,
+          imageName: '',
+          imageMode: 'cover',
+          overlayOpacity: 50,
+        },
+        {
+          type: 'content',
+          title: '2. Respeite a área segura',
+          body: 'Mantenha 100 px de margem em todas as bordas para que nada seja cortado no feed ou no perfil.',
+          bg: '#9988A1',
+          text: '#FFFFFF',
+          image: null,
+          imageName: '',
+          imageMode: 'cover',
+          overlayOpacity: 50,
+        },
+        {
+          type: 'content',
+          title: '3. Hierarquia tipográfica',
+          body: 'Combine um título grande e direto com um corpo de texto legível e espaçamento confortável.',
+          bg: '#8A2B0E',
+          text: '#FFFFFF',
+          image: null,
+          imageName: '',
+          imageMode: 'cover',
+          overlayOpacity: 50,
+        },
+        {
+          type: 'content',
+          title: '4. Contraste é rei',
+          body: 'Use cores de fundo e texto com alto contraste. Se for difícil de ler no celular, as pessoas vão passar direto.',
+          bg: '#FFD3AC',
+          text: '#111111',
+          image: null,
+          imageName: '',
+          imageMode: 'cover',
+          overlayOpacity: 50,
+        },
+        {
+          type: 'content',
+          title: '5. Ritmo entre as lâminas',
+          body: 'Alterne as cores da paleta entre os slides para criar dinamismo visual e manter o interesse.',
+          bg: '#9988A1',
+          text: '#FFFFFF',
+          image: null,
+          imageName: '',
+          imageMode: 'cover',
+          overlayOpacity: 50,
+        },
+        {
+          type: 'cta',
+          title: 'Curtiu esse conteúdo?',
+          body: 'Salve este post para consultar depois e siga @seuarroba para mais dicas práticas.',
+          bg: '#E35336',
+          text: '#111111',
+          image: null,
+          imageName: '',
+          imageMode: 'cover',
+          overlayOpacity: 50,
+        },
+      ],
+    };
+
+    // Referências DOM
+    const canvas = document.getElementById('carouselCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const el = {
+      toggleGuidesBtn: document.getElementById('toggleGuidesBtn'),
+      guidesDot: document.getElementById('guidesDot'),
+      downloadCurrentBtn: document.getElementById('downloadCurrentBtn'),
+      downloadAllBtn: document.getElementById('downloadAllBtn'),
+      tabSlideBtn: document.getElementById('tabSlideBtn'),
+      tabGlobalBtn: document.getElementById('tabGlobalBtn'),
+      panelSlide: document.getElementById('panelSlide'),
+      panelGlobal: document.getElementById('panelGlobal'),
+      slideSelector: document.getElementById('slideSelector'),
+      slideBadgeCount: document.getElementById('slideBadgeCount'),
+      slideTypeInput: document.getElementById('slideTypeInput'),
+      slideTitleInput: document.getElementById('slideTitleInput'),
+      slideBodyInput: document.getElementById('slideBodyInput'),
+      paletteSwatches: document.getElementById('paletteSwatches'),
+      bgColorPicker: document.getElementById('bgColorPicker'),
+      textColorPicker: document.getElementById('textColorPicker'),
+      imageFileInput: document.getElementById('imageFileInput'),
+      addImageBtn: document.getElementById('addImageBtn'),
+      removeImageBtn: document.getElementById('removeImageBtn'),
+      imageNameBadge: document.getElementById('imageNameBadge'),
+      imageOptionsPanel: document.getElementById('imageOptionsPanel'),
+      imageModeSelect: document.getElementById('imageModeSelect'),
+      overlayOpacityControl: document.getElementById('overlayOpacityControl'),
+      overlayOpacityRange: document.getElementById('overlayOpacityRange'),
+      overlayOpacityLabel: document.getElementById('overlayOpacityLabel'),
+      handleInput: document.getElementById('handleInput'),
+      badgeInput: document.getElementById('badgeInput'),
+      titleFontSelect: document.getElementById('titleFontSelect'),
+      titleSizeRange: document.getElementById('titleSizeRange'),
+      titleSizeLabel: document.getElementById('titleSizeLabel'),
+      bodyFontSelect: document.getElementById('bodyFontSelect'),
+      bodySizeRange: document.getElementById('bodySizeRange'),
+      bodySizeLabel: document.getElementById('bodySizeLabel'),
+      prevSlideBtn: document.getElementById('prevSlideBtn'),
+      nextSlideBtn: document.getElementById('nextSlideBtn'),
+      previewIndicator: document.getElementById('previewIndicator'),
+      toast: document.getElementById('toast'),
+      toastMsg: document.getElementById('toastMsg'),
+    };
+
+    // =========================================================================
+    // UTILITÁRIOS DE DESENHO E TEXTO NO CANVAS 2D
+    // =========================================================================
+    function pad2(num) {
+      return String(num).padStart(2, '0');
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = hex.replace('#', '');
+      const r = parseInt(clean.substring(0, 2), 16);
+      const g = parseInt(clean.substring(2, 4), 16);
+      const b = parseInt(clean.substring(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    /**
+     * Desenha um retângulo com bordas arredondadas no Canvas 2D.
+     */
+    function drawRoundRect(context, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      context.beginPath();
+      context.moveTo(x + radius, y);
+      context.arcTo(x + w, y, x + w, y + h, radius);
+      context.arcTo(x + w, y + h, x, y + h, radius);
+      context.arcTo(x, y + h, x, y, radius);
+      context.arcTo(x, y, x + w, y, radius);
+      context.closePath();
+    }
+
+    /**
+     * Função robusta de quebra de linha automática (word-wrap) respeitando \n e largura máxima.
+     */
+    function wrapText(context, text, maxWidth) {
+      const paragraphs = (text || '').split('\n');
+      const lines = [];
+
+      paragraphs.forEach((paragraph) => {
+        const words = paragraph.split(/\s+/).filter(Boolean);
+        if (words.length === 0) {
+          lines.push('');
+          return;
+        }
+
+        let currentLine = words[0];
+        for (let i = 1; i < words.length; i++) {
+          const word = words[i];
+          const testLine = currentLine + ' ' + word;
+          const metrics = context.measureText(testLine);
+          if (metrics.width > maxWidth) {
+            lines.push(currentLine);
+            currentLine = word;
+          } else {
+            currentLine = testLine;
+          }
+        }
+        lines.push(currentLine);
+      });
+
+      return lines;
+    }
+
+    /**
+     * Renderiza um slide específico no canvas 1080x1350.
+     * @param {number} index Índice do slide (0..6)
+     * @param {boolean} includeGuides Se true, desenha guias de margem de 100px
+     */
+    function renderSlide(index, includeGuides = state.showGuides) {
+      const slide = state.slides[index];
+      const total = state.slides.length;
+      const isLast = index === total - 1;
+
+      // 1. Fundo sólido
+      ctx.save();
+      ctx.fillStyle = slide.bg;
+      ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+      // 1.1 Imagem de fundo completa (cover) preservando proporção (aspect ratio)
+      if (slide.image && slide.imageMode === 'cover') {
+        const imgRatio = slide.image.width / slide.image.height;
+        const canvasRatio = CANVAS_WIDTH / CANVAS_HEIGHT;
+        let drawW, drawH, drawX, drawY;
+
+        if (imgRatio > canvasRatio) {
+          drawH = CANVAS_HEIGHT;
+          drawW = drawH * imgRatio;
+          drawX = (CANVAS_WIDTH - drawW) / 2;
+          drawY = 0;
+        } else {
+          drawW = CANVAS_WIDTH;
+          drawH = drawW / imgRatio;
+          drawX = 0;
+          drawY = (CANVAS_HEIGHT - drawH) / 2;
+        }
+
+        ctx.drawImage(slide.image, drawX, drawY, drawW, drawH);
+
+        // Overlay de escurecimento para legibilidade do texto
+        const opacity = (slide.overlayOpacity ?? 50) / 100;
+        if (opacity > 0) {
+          ctx.fillStyle = `rgba(0, 0, 0, ${opacity})`;
+          ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+        }
+      }
+
+      // 2. Elementos fixos do TOPO (dentro da margem de 100px)
+      const topY = MARGIN;
+      const badgeText = (state.badge || 'DICA RÁPIDA').toUpperCase();
+      ctx.font = `800 26px "${state.titleFont}", sans-serif`;
+      const badgeTextWidth = ctx.measureText(badgeText).width;
+      const badgePadX = 30;
+      const badgeHeight = 56;
+      const badgeWidth = badgeTextWidth + badgePadX * 2;
+
+      // Pílula do badge à esquerda
+      drawRoundRect(ctx, MARGIN, topY, badgeWidth, badgeHeight, badgeHeight / 2);
+      ctx.fillStyle = hexToRgba(slide.text, 0.14);
+      ctx.fill();
+      ctx.strokeStyle = hexToRgba(slide.text, 0.35);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = slide.text;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.fillText(badgeText, MARGIN + badgePadX, topY + badgeHeight / 2 + 1);
+
+      // Indicador "SLIDE 0X" à direita
+      ctx.font = `700 26px "${state.titleFont}", sans-serif`;
+      ctx.textAlign = 'right';
+      ctx.fillStyle = hexToRgba(slide.text, 0.85);
+      ctx.fillText(`SLIDE ${pad2(index + 1)}`, CANVAS_WIDTH - MARGIN, topY + badgeHeight / 2 + 1);
+
+      // 3. Linha divisória sutil abaixo do topo
+      const headerLineY = topY + badgeHeight + 36;
+      ctx.beginPath();
+      ctx.moveTo(MARGIN, headerLineY);
+      ctx.lineTo(CANVAS_WIDTH - MARGIN, headerLineY);
+      ctx.strokeStyle = hexToRgba(slide.text, 0.18);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // 4. Conteúdo Central (Título + Corpo) centralizado verticalmente na área útil
+      const footerLineY = CANVAS_HEIGHT - MARGIN - 96;
+      const availableTop = headerLineY + 40;
+      const availableBottom = footerLineY - 40;
+      const availableCenterY = (availableTop + availableBottom) / 2;
+
+      // Calcula linhas do título (H1/H2)
+      const titleFontSize = state.titleSize;
+      const titleLineHeight = titleFontSize * 1.05;
+      ctx.font = `800 ${titleFontSize}px "${state.titleFont}", sans-serif`;
+      const titleLines = wrapText(ctx, slide.title, CONTENT_WIDTH);
+      const titleBlockHeight = titleLines.length * titleLineHeight;
+
+      // Calcula linhas do corpo
+      const bodyFontSize = state.bodySize;
+      const bodyLineHeight = bodyFontSize * 1.35;
+      ctx.font = `500 ${bodyFontSize}px "${state.bodyFont}", serif`;
+      const bodyLines = wrapText(ctx, slide.body, CONTENT_WIDTH);
+      const bodyBlockHeight = bodyLines.length * bodyLineHeight;
+
+      // Espaçamento entre título e corpo
+      const gap = 52;
+      const totalBlockHeight = titleBlockHeight + (bodyLines.length > 0 ? gap + bodyBlockHeight : 0);
+
+      // 4.1 Se houver imagem em destaque, reserva espaço abaixo do texto dentro da área segura
+      const hasFeaturedImage = Boolean(slide.image && slide.imageMode === 'featured');
+      const featuredGap = hasFeaturedImage ? 44 : 0;
+      const availableHeight = availableBottom - availableTop;
+      const maxFeaturedH = hasFeaturedImage
+        ? Math.max(220, Math.min(440, availableHeight - totalBlockHeight - featuredGap))
+        : 0;
+      const combinedHeight = totalBlockHeight + (hasFeaturedImage ? featuredGap + maxFeaturedH : 0);
+
+      // Posição Y inicial do bloco
+      let cursorY = availableCenterY - combinedHeight / 2;
+      if (cursorY < availableTop) cursorY = availableTop;
+
+      // Pequeno destaque visual acima do título para Capa / CTA
+      if (slide.type === 'cover' || slide.type === 'cta') {
+        const barWidth = 84;
+        const barHeight = 8;
+        drawRoundRect(ctx, MARGIN, cursorY - 36, barWidth, barHeight, 4);
+        ctx.fillStyle = slide.text;
+        ctx.fill();
+      }
+
+      // Desenha Título
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = slide.text;
+      ctx.font = `800 ${titleFontSize}px "${state.titleFont}", sans-serif`;
+      titleLines.forEach((line, i) => {
+        ctx.fillText(line, MARGIN, cursorY + i * titleLineHeight);
+      });
+
+      // Desenha Corpo
+      let afterTextY = cursorY + titleBlockHeight;
+      if (bodyLines.length > 0) {
+        const bodyStartY = cursorY + titleBlockHeight + gap;
+        ctx.font = `500 ${bodyFontSize}px "${state.bodyFont}", serif`;
+        ctx.fillStyle = hexToRgba(slide.text, 0.9);
+        bodyLines.forEach((line, i) => {
+          ctx.fillText(line, MARGIN, bodyStartY + i * bodyLineHeight);
+        });
+        afterTextY = bodyStartY + bodyBlockHeight;
+      }
+
+      // Desenha Imagem em Destaque preservando proporção (contain) com cantos arredondados
+      if (hasFeaturedImage) {
+        const boxX = MARGIN;
+        const boxY = afterTextY + featuredGap;
+        const boxW = CONTENT_WIDTH;
+        const boxH = Math.max(160, availableBottom - boxY);
+
+        const imgRatio = slide.image.width / slide.image.height;
+        const boxRatio = boxW / boxH;
+        let drawW, drawH, drawX, drawY;
+
+        if (imgRatio > boxRatio) {
+          drawW = boxW;
+          drawH = drawW / imgRatio;
+          drawX = boxX;
+          drawY = boxY + (boxH - drawH) / 2;
+        } else {
+          drawH = boxH;
+          drawW = drawH * imgRatio;
+          drawX = boxX + (boxW - drawW) / 2;
+          drawY = boxY;
+        }
+
+        ctx.save();
+        drawRoundRect(ctx, drawX, drawY, drawW, drawH, 24);
+        ctx.clip();
+        ctx.drawImage(slide.image, drawX, drawY, drawW, drawH);
+        ctx.restore();
+
+        // Borda sutil ao redor da imagem em destaque
+        drawRoundRect(ctx, drawX, drawY, drawW, drawH, 24);
+        ctx.strokeStyle = hexToRgba(slide.text, 0.2);
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // 5. Linha divisória sutil acima do rodapé
+      ctx.beginPath();
+      ctx.moveTo(MARGIN, footerLineY);
+      ctx.lineTo(CANVAS_WIDTH - MARGIN, footerLineY);
+      ctx.strokeStyle = hexToRgba(slide.text, 0.18);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // 6. Elementos fixos do RODAPÉ
+      const footerCenterY = CANVAS_HEIGHT - MARGIN - 34;
+
+      // @seuarroba à esquerda
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.font = `700 30px "${state.titleFont}", sans-serif`;
+      ctx.fillStyle = slide.text;
+      ctx.fillText(state.handle || '@seuarroba', MARGIN, footerCenterY);
+
+      // Círculo com seta (→) ou ícone de bookmark no último slide
+      const circleRadius = 32;
+      const circleCenterX = CANVAS_WIDTH - MARGIN - circleRadius;
+      const circleCenterY = footerCenterY;
+
+      ctx.beginPath();
+      ctx.arc(circleCenterX, circleCenterY, circleRadius, 0, Math.PI * 2);
+      ctx.fillStyle = slide.text;
+      ctx.fill();
+
+      // Desenha ícone interno do círculo
+      ctx.strokeStyle = slide.bg;
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      if (isLast) {
+        // Ícone de Bookmark no último slide
+        ctx.beginPath();
+        ctx.moveTo(circleCenterX - 10, circleCenterY - 12);
+        ctx.lineTo(circleCenterX + 10, circleCenterY - 12);
+        ctx.lineTo(circleCenterX + 10, circleCenterY + 13);
+        ctx.lineTo(circleCenterX, circleCenterY + 5);
+        ctx.lineTo(circleCenterX - 10, circleCenterY + 13);
+        ctx.closePath();
+        ctx.stroke();
+      } else {
+        // Seta para a direita (→)
+        ctx.beginPath();
+        ctx.moveTo(circleCenterX - 12, circleCenterY);
+        ctx.lineTo(circleCenterX + 12, circleCenterY);
+        ctx.moveTo(circleCenterX + 3, circleCenterY - 10);
+        ctx.lineTo(circleCenterX + 13, circleCenterY);
+        ctx.lineTo(circleCenterX + 3, circleCenterY + 10);
+        ctx.stroke();
+      }
+
+      // Contador "0X / 07" à esquerda do círculo
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.font = `700 28px "${state.titleFont}", sans-serif`;
+      ctx.fillStyle = hexToRgba(slide.text, 0.85);
+      ctx.fillText(`${pad2(index + 1)} / ${pad2(total)}`, circleCenterX - circleRadius - 24, footerCenterY);
+
+      // 7. Guias de Margem (100px) — APENAS se includeGuides for true
+      if (includeGuides) {
+        ctx.save();
+        ctx.strokeStyle = '#00E5FF';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([12, 10]);
+        ctx.strokeRect(MARGIN, MARGIN, CONTENT_WIDTH, CANVAS_HEIGHT - MARGIN * 2);
+
+        // Áreas externas sombreadas levemente para destacar a sangria
+        ctx.fillStyle = 'rgba(0, 229, 255, 0.08)';
+        ctx.fillRect(0, 0, CANVAS_WIDTH, MARGIN);
+        ctx.fillRect(0, CANVAS_HEIGHT - MARGIN, CANVAS_WIDTH, MARGIN);
+        ctx.fillRect(0, MARGIN, MARGIN, CANVAS_HEIGHT - MARGIN * 2);
+        ctx.fillRect(CANVAS_WIDTH - MARGIN, MARGIN, MARGIN, CANVAS_HEIGHT - MARGIN * 2);
+
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#00E5FF';
+        ctx.font = '700 20px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText('ÁREA SEGURA: 100 px (880 × 1150 px)', MARGIN + 12, 36);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // SINCRONIZAÇÃO DE INTERFACE
+    // =========================================================================
+    function showToast(msg) {
+      el.toastMsg.textContent = msg;
+      el.toast.classList.remove('hidden');
+      el.toast.classList.add('flex');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        el.toast.classList.add('hidden');
+        el.toast.classList.remove('flex');
+      }, 2800);
+    }
+
+    function renderSlideSelector() {
+      el.slideSelector.innerHTML = '';
+      state.slides.forEach((s, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isActive = i === state.currentIndex;
+        btn.className = `h-10 rounded-xl text-xs font-bold transition border cursor-pointer flex items-center justify-center ${
+          isActive
+            ? 'bg-white text-black border-white shadow-md scale-[1.03]'
+            : 'bg-[#0d1017] text-gray-300 border-white/10 hover:border-white/30'
+        }`;
+        btn.textContent = pad2(i + 1);
+        btn.addEventListener('click', () => {
+          state.currentIndex = i;
+          syncUI();
+        });
+        el.slideSelector.appendChild(btn);
+      });
+    }
+
+    function renderPaletteSwatches() {
+      el.paletteSwatches.innerHTML = '';
+      const slide = state.slides[state.currentIndex];
+      PRESET_PALETTE.forEach((p) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const active = slide.bg.toLowerCase() === p.bg.toLowerCase();
+        btn.className = `rounded-xl p-2 border transition cursor-pointer flex flex-col items-start gap-1 ${
+          active ? 'border-white ring-2 ring-white/30' : 'border-white/10 hover:border-white/30'
+        }`;
+        btn.style.backgroundColor = p.bg;
+        btn.style.color = p.text;
+        btn.innerHTML = `
+          <span class="text-[11px] font-bold leading-none">${p.name}</span>
+          <span class="text-[10px] opacity-80 leading-none">${p.bg}</span>
+        `;
+        btn.addEventListener('click', () => {
+          slide.bg = p.bg;
+          slide.text = p.text;
+          syncUI();
+        });
+        el.paletteSwatches.appendChild(btn);
+      });
+    }
+
+    function syncUI() {
+      const slide = state.slides[state.currentIndex];
+      const total = state.slides.length;
+
+      el.slideBadgeCount.textContent = `${pad2(state.currentIndex + 1)} / ${pad2(total)}`;
+      el.previewIndicator.textContent = `SLIDE ${pad2(state.currentIndex + 1)} / ${pad2(total)}`;
+
+      el.slideTypeInput.value = slide.type;
+      el.slideTitleInput.value = slide.title;
+      el.slideBodyInput.value = slide.body;
+      el.bgColorPicker.value = slide.bg;
+      el.textColorPicker.value = slide.text;
+
+      // Sincroniza controles de imagem do slide atual
+      const hasImage = Boolean(slide.image);
+      el.removeImageBtn.classList.toggle('hidden', !hasImage);
+      el.removeImageBtn.classList.toggle('flex', hasImage);
+      el.imageOptionsPanel.classList.toggle('hidden', !hasImage);
+      el.imageOptionsPanel.classList.toggle('flex', hasImage);
+      el.imageNameBadge.classList.toggle('hidden', !hasImage);
+      el.imageNameBadge.textContent = hasImage ? slide.imageName : '';
+      el.imageModeSelect.value = slide.imageMode || 'cover';
+      el.overlayOpacityRange.value = slide.overlayOpacity ?? 50;
+      el.overlayOpacityLabel.textContent = `${slide.overlayOpacity ?? 50}%`;
+      el.overlayOpacityControl.classList.toggle('hidden', slide.imageMode !== 'cover');
+
+      el.handleInput.value = state.handle;
+      el.badgeInput.value = state.badge;
+      el.titleFontSelect.value = state.titleFont;
+      el.titleSizeRange.value = state.titleSize;
+      el.titleSizeLabel.textContent = `${state.titleSize} px`;
+      el.bodyFontSelect.value = state.bodyFont;
+      el.bodySizeRange.value = state.bodySize;
+      el.bodySizeLabel.textContent = `${state.bodySize} px`;
+
+      el.prevSlideBtn.disabled = state.currentIndex === 0;
+      el.nextSlideBtn.disabled = state.currentIndex === total - 1;
+
+      if (state.showGuides) {
+        el.guidesDot.classList.remove('bg-gray-500');
+        el.guidesDot.classList.add('bg-cyan-400', 'shadow-[0_0_8px_#22d3ee]');
+      } else {
+        el.guidesDot.classList.add('bg-gray-500');
+        el.guidesDot.classList.remove('bg-cyan-400', 'shadow-[0_0_8px_#22d3ee]');
+      }
+
+      renderSlideSelector();
+      renderPaletteSwatches();
+      renderSlide(state.currentIndex, state.showGuides);
+    }
+
+    // =========================================================================
+    // EXPORTAÇÃO PNG 1080 × 1350 PX VIA toDataURL()
+    // =========================================================================
+    function downloadDataUrl(dataUrl, filename) {
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    function exportCurrentSlide() {
+      // Garante exportação SEM guias visuais
+      renderSlide(state.currentIndex, false);
+      const dataUrl = canvas.toDataURL('image/png', 1.0);
+      const filename = `slide-${pad2(state.currentIndex + 1)}.png`;
+      downloadDataUrl(dataUrl, filename);
+      // Restaura preview com guias caso estejam ativas
+      renderSlide(state.currentIndex, state.showGuides);
+      showToast(`${filename} baixado em 1080×1350 px!`);
+    }
+
+    async function exportAllSlides() {
+      el.downloadAllBtn.disabled = true;
+      showToast('Gerando e baixando todos os slides...');
+
+      for (let i = 0; i < state.slides.length; i++) {
+        renderSlide(i, false);
+        const dataUrl = canvas.toDataURL('image/png', 1.0);
+        downloadDataUrl(dataUrl, `slide-${pad2(i + 1)}.png`);
+        // Pequeno intervalo para o navegador não bloquear múltiplos downloads
+        await new Promise((r) => setTimeout(r, 250));
+      }
+
+      // Restaura o slide atual no preview
+      renderSlide(state.currentIndex, state.showGuides);
+      el.downloadAllBtn.disabled = false;
+      showToast('Todos os 7 PNGs foram baixados com sucesso!');
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    el.toggleGuidesBtn.addEventListener('click', () => {
+      state.showGuides = !state.showGuides;
+      syncUI();
+    });
+
+    el.downloadCurrentBtn.addEventListener('click', exportCurrentSlide);
+    el.downloadAllBtn.addEventListener('click', exportAllSlides);
+
+    // Abas
+    el.tabSlideBtn.addEventListener('click', () => {
+      el.panelSlide.classList.remove('hidden');
+      el.panelGlobal.classList.add('hidden');
+      el.tabSlideBtn.className = 'flex-1 py-2 rounded-xl text-xs font-bold bg-white/10 text-white transition cursor-pointer';
+      el.tabGlobalBtn.className = 'flex-1 py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white transition cursor-pointer';
+    });
+
+    el.tabGlobalBtn.addEventListener('click', () => {
+      el.panelGlobal.classList.remove('hidden');
+      el.panelGlobal.classList.add('flex');
+      el.panelSlide.classList.add('hidden');
+      el.tabGlobalBtn.className = 'flex-1 py-2 rounded-xl text-xs font-bold bg-white/10 text-white transition cursor-pointer';
+      el.tabSlideBtn.className = 'flex-1 py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white transition cursor-pointer';
+    });
+
+    // Inputs do slide
+    el.slideTypeInput.addEventListener('change', (e) => {
+      state.slides[state.currentIndex].type = e.target.value;
+      renderSlide(state.currentIndex, state.showGuides);
+    });
+
+    el.slideTitleInput.addEventListener('input', (e) => {
+      state.slides[state.currentIndex].title = e.target.value;
+      renderSlide(state.currentIndex, state.showGuides);
+    });
+
+    el.slideBodyInput.addEventListener('input', (e) => {
+      state.slides[state.currentIndex].body = e.target.value;
+      renderSlide(state.currentIndex, state.showGuides);
+    });
+
+    el.bgColorPicker.addEventListener('input', (e) => {
+      state.slides[state.currentIndex].bg = e.target.value;
+      renderPaletteSwatches();
+      renderSlide(state.currentIndex, state.showGuides);
+    });
+
+    el.textColorPicker.addEventListener('input', (e) => {
+      state.slides[state.currentIndex].text = e.target.value;
+      renderPaletteSwatches();
+      renderSlide(state.currentIndex, state.showGuides);
+    });
+
+    // Upload local de imagem (apenas na memória do navegador)
+    el.addImageBtn.addEventListener('click', () => {
+      el.imageFileInput.click();
+    });
+
+    el.imageFileInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const slide = state.slides[state.currentIndex];
+          slide.image = img;
+          slide.imageName = file.name;
+          syncUI();
+          showToast('Imagem carregada localmente na memória!');
+        };
+        img.onerror = () => {
+          showToast('Não foi possível carregar esta imagem.');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+      // Limpa o input para permitir selecionar o mesmo arquivo novamente se removido
+      e.target.value = '';
+    });
+
+    el.removeImageBtn.addEventListener('click', () => {
+      const slide = state.slides[state.currentIndex];
+      slide.image = null;
+      slide.imageName = '';
+      syncUI();
+      showToast('Imagem removida do slide.');
+    });
+
+    el.imageModeSelect.addEventListener('change', (e) => {
+      const slide = state.slides[state.currentIndex];
+      slide.imageMode = e.target.value;
+      syncUI();
+    });
+
+    el.overlayOpacityRange.addEventListener('input', (e) => {
+      const slide = state.slides[state.currentIndex];
+      slide.overlayOpacity = Number(e.target.value);
+      el.overlayOpacityLabel.textContent = `${slide.overlayOpacity}%`;
+      renderSlide(state.currentIndex, state.showGuides);
+    });
+
+    // Configurações globais
+    el.handleInput.addEventListener('input', (e) => {
+      state.handle = e.target.value;
+      renderSlide(state.currentIndex, state.showGuides);
+    });
+
+    el.badgeInput.addEventListener('input', (e) => {
+      state.badge = e.target.value;
+      renderSlide(state.currentIndex, state.showGuides);
+    });
+
+    el.titleFontSelect.addEventListener('change', (e) => {
+      state.titleFont = e.target.value;
+      document.fonts.ready.then(() => renderSlide(state.currentIndex, state.showGuides));
+    });
+
+    el.titleSizeRange.addEventListener('input', (e) => {
+      state.titleSize = Number(e.target.value);
+      el.titleSizeLabel.textContent = `${state.titleSize} px`;
+      renderSlide(state.currentIndex, state.showGuides);
+    });
+
+    el.bodyFontSelect.addEventListener('change', (e) => {
+      state.bodyFont = e.target.value;
+      document.fonts.ready.then(() => renderSlide(state.currentIndex, state.showGuides));
+    });
+
+    el.bodySizeRange.addEventListener('input', (e) => {
+      state.bodySize = Number(e.target.value);
+      el.bodySizeLabel.textContent = `${state.bodySize} px`;
+      renderSlide(state.currentIndex, state.showGuides);
+    });
+
+    // Navegação
+    el.prevSlideBtn.addEventListener('click', () => {
+      if (state.currentIndex > 0) {
+        state.currentIndex--;
+        syncUI();
+      }
+    });
+
+    el.nextSlideBtn.addEventListener('click', () => {
+      if (state.currentIndex < state.slides.length - 1) {
+        state.currentIndex++;
+        syncUI();
+      }
+    });
+
+    // Inicialização aguardando o carregamento das fontes do Google Fonts
+    window.addEventListener('DOMContentLoaded', () => {
+      syncUI();
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          renderSlide(state.currentIndex, state.showGuides);
+        });
+      }
+    });
+  </script>
+</body>
+</html>
